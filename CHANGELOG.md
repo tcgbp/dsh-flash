@@ -8,6 +8,37 @@ git log remains the authoritative record of individual commits — the entries
 below summarise releases. Recent entries are the most detailed on purpose:
 several of them record defects whose reasoning is still load-bearing.
 
+## 1.4.7
+
+**兼容声明放宽：`engines.dsh` 从 `>=0.2.1-rc.1 <0.3.0` 改为 `>=0.2.1-rc.1 <1.0.0-0`。** 原先的上限让 DSH 0.4.0 直接拒载（`incompatible-version`），整行被跳过、面板服务不存在。下限不变（0.2.x 仍可装），只把上限抬到 1.0 之前，0.3.x / 0.4.x 全部接受；1.0 作为下一道兼容闸门保留。已用 DSH 自身的 `evaluatePluginCompatibility()` 在 0.4.0-rc.1 上实测通过，而不是只看 semver 推断。
+
+除 `CLIENT_VERSION` 常量外无客户端行为改动；本次未改 `src/index.ts`，`dist/` 不动。
+
+
+## 1.4.6
+
+**功能：patch 编辑器全面增强**（`lib/client.js`；含 `src/index.ts` host 侧一处过滤，需重建 `dist/`）。
+
+本次为 patch 编辑器（`.dsh` 补丁文档编辑器与「补丁」页）累积发布一批 UI 增强与修复：
+
+- **官方插件徽标**：折叠卡上把 `name:` 以 `@deepseek-ai/` 开头的官方插件块标记出来——从最初的「(DS) 官方」角标收敛为 9px / 700 加粗的 **DS 文本徽标**（`S.patchCardBadgeOfficial`），并缩小以贴合紧凑行高（`f362722`、`86feef5`、`0c42fb5`）。
+  - 徽标**只**对显式写出 `name:` 且以 `@deepseek-ai/` 开头的行为亮；无 `name:` 的块不亮——编辑器没有可靠的「短 id → 官方包名」映射，不推断、绝不回填 `name:`（DSH 按 `- id:` 短名寻址，错误的 `name:` 会触发 name mismatch 并整块丢弃 config）。
+- **可拖拽浮动工具栏**：patch 编辑器顶部的操作按钮成为可跨整个弹窗拖动的浮动工具栏，并精炼了按钮集（`56f48c3`、`e3b999b`）。
+- **折叠卡信息**：折叠后的开关卡显示真实 profile 名、路径暗化，并标记皮肤类插件（`381095d`、`991ff14`）。
+- **格式化空格修复**：折叠时保留块间原有空白分隔，格式化保证每个块恰好以一个空行分隔（`dfe40fa`）。
+
+**修复：皮肤系统在「存储皮肤为幽灵」时不再剥掉已绘制的皮肤**（`846d20e`，`lib/client.js`）。
+
+**其余**：停止对已安装但静默的伴生插件反复唠叨（`170d8d7`）；host 端隐藏 profile 未提供的 `product-analytics` 使能客户端每次启动刷屏的 `pending (waiting for service: productTelemetry)` 噪声，其它声明了真实必需服务的插件仍照常显示（`214ad65`，`src/index.ts`）。
+
+## 1.4.5
+
+**修复：从详情弹窗删除条目时，同步移除已打开的提醒列表中的对应行**（`lib/client.js`，纯客户端，无需重建 `dist/`）。
+
+详情弹窗与活动/历史列表各自基于快照独立构建 DOM，此前在详情弹窗里点「删除」只会更新 registry 并关闭弹窗；若此时提醒列表正处于打开状态，它仍显示已删除的陈旧行（ghost row）。
+
+修复：删除按钮在点击时重新向运行中的 registry 查询，区分两类语义——仍活跃的条目走 `dismissAlert` / `dismissMany`（移入历史），已是历史记录的条目走 `_deleteHistoryEntry`（永久移除而非当活跃条 target 处理）；随后调用新增的 `_removeOpenAlertListRow()`，按行的 `data-dsh-flash-alert-row`（=`alert.id`）在打开的列表 sheet 中定位对应行，复用列表自身删除按钮的同一段 fade/collapse 动画（尊重 `prefers-reduced-motion`）与计数重同步，无匹配行则安全跳过（`d641cac`）。
+
 ## 1.4.4
 
 **修复：快捷面板告警数量不再限制，头部 ⚡ 徽章精确显示告警数**（`lib/client.js`，纯客户端，无需重建 `dist/`）。

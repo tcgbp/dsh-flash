@@ -2970,16 +2970,17 @@ console.log('\n=== 24. the missing-companion hint: four states, and never a fals
 {
   // Since 2.0.0 the monitors and the proxy control live in their own packages, and an upgrade
   // does not bring them along. The panel now names what is absent — but the point of these
-  // assertions is the STATE MACHINE, not the wording: "no switch registered" has three very
-  // different causes, and one of them must never be reported as "install it".
+  // assertions is the STATE MACHINE, not the wording: "no switch registered" has four
+  // different causes, and none of them may be misreported as "install it".
   //
   //   registered                          -> say nothing
-  //   not registered, package IS installed -> "installed, not running"  (switched off, or it
-  //                                          failed during apply() — how the 2.0.2 crash looked)
+  //   not registered, package IS installed -> say nothing (installed-but-silent — per the
+  //                                          user's choice it is no longer nagged as
+  //                                          "已安装，但未运行")
   //   not registered, package is NOT there -> "not installed" + the command
   //   profile list UNREADABLE              -> "state unknown", and NO "not installed"
   //
-  // The last row is the one that matters: telling someone to install a package they already
+  // The distinction that matters: telling someone to install a package they already
   // have is worse than saying nothing, and it is what a naive `getSwitches()` check does.
 
   const NAMESPACE = {
@@ -3098,17 +3099,17 @@ console.log('\n=== 24. the missing-companion hint: four states, and never a fals
   // ── (b) the profile list makes the difference between "not installed" and "not running" ──
   {
     const t = await setup(okProfile(WEB, ['dsh-flash-proxy']))
-    check('an installed-but-silent companion says "installed, not running", not "not installed"',
-      !!t.lines && t.lines.includes('dsh-flash-proxy  System proxy control — installed, not running'),
+    check('an installed-but-silent companion is NOT reported at all (not missing, not nagged)',
+      !!t.lines && !t.lines.includes('dsh-flash-proxy'),
       t.lines)
     check('...and it is NOT in the install command (you already have it)',
-      !!t.lines && !t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0].includes('dsh-flash-proxy'),
+      !!t.lines && (t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0] || '').includes('dsh-flash-proxy') === false,
       t.lines && t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0])
-    check('...while the other four still are',
+    check('...while the other four (genuinely missing) still are',
       !!t.lines && ['dsh-flash-ctx-mon', 'dsh-flash-mem-mon', 'dsh-flash-net-mon', 'dsh-flash-skin']
         .every((p) => t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0].includes(p)),
       t.lines)
-    check('the meta counts the idle one too', t.meta === '5 not running', JSON.stringify(t.meta))
+    check('...and the meta counts only the four genuinely missing', t.meta === '4 not running', JSON.stringify(t.meta))
   }
 
   // ── (c) a REGISTERED companion is not reported at all ──────────────────────────────────
@@ -3159,12 +3160,13 @@ console.log('\n=== 24. the missing-companion hint: four states, and never a fals
   // without it a typo in the zh table would ship unasserted.
   {
     const t = await setup(okProfile(WEB, ['dsh-flash-proxy']), 'zh')
-    check('the Chinese rendering carries the same three states',
-      !!t.lines && t.lines.includes('未安装') && t.lines.includes('已安装，但未运行'),
+    check('the Chinese rendering reports the four genuinely missing as 未安装',
+      !!t.lines && t.lines.includes('未安装') && !t.lines.includes('dsh-flash-proxy'),
       t.lines)
-    check('...and its meta is Chinese too', t.meta === '未运行 5 项', JSON.stringify(t.meta))
-    check('...and the idle hint explains the distinction',
-      !!t.lines && t.lines.includes('已安装，但未运行」表示它的开关没有出现'), t.lines)
+    check('...and no longer carries an "installed, not running" (已安装，但未运行) row or hinted',
+      !!t.lines && !t.lines.includes('已安装，但未运行'),
+      t.lines)
+    check('...and its meta is Chinese, counting only the four missing', t.meta === '未运行 4 项', JSON.stringify(t.meta))
     check('...while the command line stays locale-independent',
       !!t.lines && t.lines.includes('dsh plugin --profile web add dsh-flash-ctx-mon'),
       t.lines && t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0])
@@ -3230,8 +3232,8 @@ console.log('\n=== 24. the missing-companion hint: four states, and never a fals
   {
     const t = await setup(okProfile(WEB, ['dock-base', 'dock-flash']))
     const cmd = t.lines && t.lines.split('\n').filter((l) => l.startsWith('dsh plugin'))[0]
-    check('adapter installed but claim never happened -> "installed, not running"',
-      !!t.lines && t.lines.includes('dock-flash  Workbench adapter — installed, not running'), t.lines)
+    check('adapter installed but claim never happened -> NOT reported (installed-but-silent, not nagged)',
+      !!t.lines && !t.lines.includes('dock-flash'), t.lines)
     check('...and it is excluded from the install command (you already have it)',
       !!t.lines && !!cmd && !cmd.endsWith('dock-flash'), cmd)
   }

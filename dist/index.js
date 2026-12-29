@@ -359,6 +359,17 @@ export function apply(ctx, config) {
      */
     const _PATCH_ENTRY_NOT_FOUND = /^patch: entry\s+["']?[^"'\n]*["']?\s+not\s+found\b/;
     /**
+     * True for the dormant product-analytics telemetry client reporting as
+     * `pending`. DSH's own module loader (`dsh-app-boot`) warns
+     * `(…) : pending (waiting for service: <name>)` on every load for any plugin
+     * whose inject names a service the profile does not provide. For
+     * `product-analytics` the missing `productTelemetry` service is simply absent
+     * from this profile — the optional client sits idle and reports nothing — so
+     * the line is noise on every boot, like the patch warn above, and is kept out
+     * of the surface. Other plugins with genuinely required services still show.
+     */
+    const _PENDING_PRODUCT_TELEMETRY = /\bpending\b[\s\S]*?\bwaiting\s+for\s+service\s*:?\s*productTelemetry\b/i;
+    /**
      * Append one rendered line to the in-memory host-log buffer. Pure capture —
      * the real console/`ctx.logger` emit stays exactly where it is (or, for the
      * exporter path, already happened), so this only adds a surface, never
@@ -368,6 +379,8 @@ export function apply(ctx, config) {
     function _captureHostLog(level, text, name = 'dsh-flash') {
         const folded = _foldNewlines(text);
         if (_PATCH_ENTRY_NOT_FOUND.test(folded))
+            return;
+        if (_PENDING_PRODUCT_TELEMETRY.test(folded))
             return;
         hostLogs.push({ ts: Date.now(), level, name, text: folded });
         if (hostLogs.length > HOST_LOG_CAP)

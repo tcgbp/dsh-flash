@@ -1,11 +1,11 @@
 {
   "name": "dsh-flash",
-  "version": "1.4.4",
+  "version": "1.4.7",
   "description": "Quick Control panel core for DSH Workbench — the floating/docked quick-control panel with the extensible switch registry, the skin system and the alert surfaces. Publishes the `dshFlashPanel` service; the dock-base integration ships separately as `dock-flash`.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "dsh": ">=0.2.1-rc.1 <0.3.0"
+    "dsh": ">=0.2.1-rc.1 <1.0.0-0"
   },
   "main": "./dist/index.js",
   "exports": {
